@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
-  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/style.css?v=1">
   <link rel="stylesheet" href="./css/neighbors.css?v=4">
 </head>
 <body>
@@ -50,7 +50,10 @@
 
   <header id="top">
     <h1>이제 좀 끊자</h1>
-    <button id="btnSound" class="quiet" type="button">소리 켬</button>
+    <div class="toggles">
+      <button id="btnMove" class="quiet" type="button" hidden>움직임 끔</button>
+      <button id="btnSound" class="quiet" type="button">소리 켬</button>
+    </div>
     <nav id="tabs" aria-label="끊을 것">
       <button type="button" data-tab="drink">술</button>
       <button type="button" data-tab="smoke">담배</button>
@@ -65,6 +68,7 @@
   <footer id="bottom">
     <p id="hint" role="status"></p>
     <div class="acts">
+      <button id="btnMotion" class="main early" type="button" hidden></button>
       <button id="btnCard" class="main" type="button" hidden>인증 카드 만들기</button>
       <button id="btnMain" class="main" type="button" hidden>버리기</button>
     </div>
@@ -103,14 +107,15 @@
     <button class="main early close" type="button">닫기</button>
   </dialog>
 
-  <script src="./js/data.js"></script>
-  <script src="./js/store.js"></script>
-  <script src="./js/audio.js"></script>
+  <script src="./js/data.js?v=1"></script>
+  <script src="./js/store.js?v=1"></script>
+  <script src="./js/audio.js?v=1"></script>
   <script src="./js/smoke.js"></script>
   <script src="./js/places.js"></script>
   <script src="./js/items.js"></script>
-  <script src="./js/modes.js"></script>
+  <script src="./js/motion.js"></script>
+  <script src="./js/modes.js?v=1"></script>
   <script src="./js/card.js"></script>
-  <script src="./js/app.js?v=2"></script>
+  <script src="./js/app.js?v=3"></script>
 </body>
 </html>

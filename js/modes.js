@@ -1,7 +1,8 @@
 /* 탭마다 다른 놀이. 공통 약속:
-   layout() start() press() release() update(dt) back(ctx) object(ctx) center() scale, phase: fresh -> on -> end
+   tilt(각도) flick() snuff() 은 움직임을 켰을 때만 불린다(motion.js). 없는 탭은 무시
+   layout() start() press() release() update(dt) back(ctx) object(ctx) center() scale, phase: fresh -> on -> end (흔들어 끈 담배는 out)
    G 는 app.js 가 채워주는 화면 정보와 안내 함수 */
-const G = { W: 0, H: 0, top: 0, ledge: 0, cx: 0, fade: 1, hint() {}, started() {}, ended() {} };
+const G = { W: 0, H: 0, top: 0, ledge: 0, cx: 0, fade: 1, hint() {}, started() {}, ended() {}, toss() {} };
 const ease = t => 1 - Math.pow(1 - Items.clamp(t, 0, 1), 3);
 const buzz = ms => { if (navigator.vibrate) navigator.vibrate(ms); };
 
@@ -10,7 +11,7 @@ const Modes = {};
 /* ==================== 담배: 누르면 타고, 떼면 연기 ==================== */
 Modes.smoke = (() => {
   const TILT = .13, BUTT = .39, { clamp } = Items, T = HINTS.smoke;
-  let full, baseX, baseY, skin, left, ash, heat, pull, puffs, flare, enter, holding = false, held, breath, power, wispAcc, breathAcc, crumbs = [];
+  let full, baseX, baseY, skin, left, ash, heat, pull, puffs, flare, enter, holding = false, held, breath, power, wispAcc, breathAcc, outT, crumbs = [];
   const me = {
     phase: 'fresh', scale: .38,
     layout() {
@@ -19,10 +20,11 @@ Modes.smoke = (() => {
     },
     start() {
       skin = SMOKES.find(s => s.id === Store.get().smoke); Smoke.tint(skin.tint);
-      me.phase = 'fresh'; left = 1; ash = heat = pull = puffs = flare = enter = held = breath = power = wispAcc = breathAcc = 0; holding = false;
-      G.hint(skin.fresh || T.fresh);
+      me.phase = 'fresh'; left = 1; ash = heat = pull = puffs = flare = enter = held = breath = power = wispAcc = breathAcc = outT = 0; holding = false;
+      G.hint(skin.fresh || (Motion.on ? T.motion.fresh : T.fresh));
     },
     press() {
+      if (me.phase === 'out') return;
       if (me.phase === 'end') return G.hint(skin.endPress || T.endPress);
       if (me.phase === 'fresh') { me.phase = 'on'; flare = 1; vape() ? Sound.beep() : Sound.light(); G.started(); }
       holding = true; held = breath = 0; G.hint(T.hold); Sound.inhaleStart(vape()); buzz(12);
@@ -39,8 +41,20 @@ Modes.smoke = (() => {
       G.hint(T.out, T.lines[left < .15 ? last : puffs % last]); puffs++;
     },
     leave() { if (ash > 2) dropAsh(); breath = 0; },
+    flick() { if (ash > full * .02) { dropAsh(); buzz(8); } },
+    /* 세게 흔들면 불이 꺼지고, 잠깐 보여준 뒤 버린다 */
+    snuff() {
+      if (me.phase === 'fresh') return G.hint(T.motion.unlit, skin.fresh || T.motion.fresh);
+      if (me.phase === 'out') return;
+      me.release();
+      if (me.phase === 'end') return G.toss();
+      me.phase = 'out'; outT = .9; breath = flare = 0; if (ash > 2) dropAsh(); buzz(30);
+      if (vape()) Sound.beep(); else { Sound.snuff(); const t = tip(); for (let i = 0; i < 14; i++) Smoke.wisp(t.x, t.y, full, 1); }
+      G.hint(vape() ? T.motion.vapeOff : T.motion.snuff);
+    },
     update(dt) {
       enter = Math.min(1, enter + dt / .8);
+      if (outT > 0 && (outT -= dt) <= 0) G.toss();
       if (holding) {
         const before = held; held += dt;
         if (held < CONFIG.lungSeconds) {
@@ -51,7 +65,7 @@ Modes.smoke = (() => {
       }
       const drawing = holding && held < CONFIG.lungSeconds;
       const target = drawing ? .85 + Math.random() * .15 : me.phase === 'on' && !vape() ? .22 : 0;
-      heat += (target - heat) * Math.min(1, dt * (drawing ? 5 : 2));
+      heat += (target - heat) * Math.min(1, dt * (drawing ? 5 : me.phase === 'out' ? 9 : 2));
       pull += ((holding ? 1 : 0) - pull) * Math.min(1, dt * 6);
       flare = Math.max(0, flare - dt * 1.6);
       if (breath > 0) {
@@ -95,6 +109,7 @@ Modes.smoke = (() => {
 Modes.drink = (() => {
   const { clamp } = Items, T = HINTS.drink;
   let s, gx, bx, skin, poured, fill, count, tilt, spin, drinkT, down = false, pouring = false, enter, held, drops = [], angles;
+  let tilting = false, armed = false, hand = 0, flow = 1;   // 손으로 기울이는 중인지, 한 번 세웠는지, 병이 따라온 정도, 따르는 빠르기
   const me = {
     phase: 'fresh', scale: .44,
     layout() {
@@ -103,8 +118,8 @@ Modes.drink = (() => {
     },
     start() {
       skin = DRINKS.find(d => d.id === Store.get().drink); angles = {};
-      me.phase = 'fresh'; poured = fill = count = tilt = spin = drinkT = enter = held = 0; down = pouring = false; drops = [];
-      G.hint(T.fresh);
+      me.phase = 'fresh'; poured = fill = count = tilt = spin = drinkT = enter = held = 0; down = pouring = tilting = armed = false; drops = [];
+      G.hint(Motion.on ? T.motion.fresh : T.fresh);
     },
     press() {
       if (me.phase === 'end') return G.hint(T.endPress);
@@ -118,17 +133,27 @@ Modes.drink = (() => {
       if (drinkT) return;
       if (fill > .995) { drinkT = 1e-4; Sound.gulp(); G.hint(T.out); } else G.hint(T.short);
     },
-    leave() { down = false; drinkT = 0; stop(); },
+    leave() { down = tilting = armed = false; drinkT = 0; stop(); },
+    /* 휴대폰을 기울인 만큼 병이 기운다. 세우면 손을 뗀 것과 같다. 새 병은 한 번 세운 뒤부터 따른다 */
+    tilt(deg) {
+      if (deg < 8) {
+        armed = true;
+        if (!tilting) return;
+        const poured = fill > 0 || drinkT; if (!poured) { down = false; stop(); if (me.phase === 'on') G.hint(T.motion.fresh); }
+        me.release(); tilting = false;
+      } else if (tilting) { hand = clamp((deg - 8) / 14, 0, 1); flow = clamp(.6 + (deg - 22) / 22, .6, 1.8); }
+      else if (deg > 12 && armed && !down) { armed = false; tilting = true; hand = 0; flow = .6; me.press(); }
+    },
     update(dt) {
       enter = Math.min(1, enter + dt / .7);
-      const want = down && !drinkT && fill < 1 && me.phase === 'on' ? 1 : 0, was = tilt;
+      const want = down && !drinkT && fill < 1 && me.phase === 'on' ? (tilting ? hand : 1) : 0, was = tilt;
       tilt += (want - tilt) * Math.min(1, dt * (want ? 7 : 6)); spin = (tilt - was) / Math.max(dt, .001);
       if (want && tilt > .86) {
         if (!pouring) { pouring = true; Sound.pourStart(); }
-        const d = Math.min(1 - fill, dt / skin.sec);
+        const d = Math.min(1 - fill, dt / skin.sec * (tilting ? flow : 1));
         fill += d; poured += d / skin.glasses; Sound.pourFill(fill);
         if (Math.random() < dt * 40) { const y = G.ledge + 2 - Items.glassSurface(skin.id, s, fill); drops.push({ x: gx, y, vx: (Math.random() - .5) * 70, vy: -50 - Math.random() * 70, t: 0 }); }
-        if (fill > .9999) { fill = 1; stop(); G.hint(T.full); buzz(20); }
+        if (fill > .9999) { fill = 1; stop(); G.hint(tilting ? T.motion.full : T.full); buzz(20); }
       } else stop();
       for (const p of drops) { p.t += dt; p.vy += 620 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
       drops = drops.filter(p => p.t < .35);

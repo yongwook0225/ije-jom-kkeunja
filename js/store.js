@@ -4,7 +4,7 @@ const Store = (() => {
   const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
   const s = {
     day: dayKey(), today: {}, all: {}, early: 0, seen: { drink: [], smoke: [], game: [] },
-    sound: true, tab: 'smoke', smoke: 'basic', drink: 'soju', place: 'roof'
+    sound: true, motion: false, tab: 'smoke', smoke: 'basic', drink: 'soju', place: 'roof'
   };
   /* 저장된 값은 아는 품목과 아는 이름만 골라 받는다 */
   const counts = o => Object.fromEntries(Object.keys(ITEMS).filter(k => o && Number(o[k]) > 0).map(k => [k, Math.floor(Number(o[k]))]));
@@ -17,7 +17,7 @@ const Store = (() => {
         const a = raw.seen && raw.seen[t];
         if (Array.isArray(a)) s.seen[t] = [...new Set(a)].filter(i => Number.isInteger(i) && TABS[t].endings[i]);
       }
-      s.sound = raw.sound !== false;
+      s.sound = raw.sound !== false; s.motion = raw.motion === true;
       if (Object.hasOwn(TABS, raw.tab)) s.tab = raw.tab;
       s.smoke = known(SMOKES, raw.smoke, 'basic'); s.drink = known(DRINKS, raw.drink, 'soju'); s.place = known(PLACES, raw.place, 'roof');
     }

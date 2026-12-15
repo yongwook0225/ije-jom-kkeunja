@@ -116,6 +116,7 @@ const Sound = (() => {
     place(id) { place = id; if (amb) { stopAmb(); startAmb(); } },
 
     light() { burst('highpass', 3500, 1, .22, .003, .06); burst('lowpass', 900, 1, .2, .05, .5, .07); },
+    snuff() { burst('highpass', 2800, .8, .2, .01, .55); },
     beep() { tone(880, 880, .05, .08); tone(1320, 1320, .05, .1, .09); },
     inhaleStart(dry) {
       inhaleEnd();

@@ -38,9 +38,10 @@ if (document.fonts) {
   };
   G.started = () => mainBtn(TABS[tab()].early, true);
   G.ended = () => mainBtn(TABS[tab()].toss);
+  G.toss = () => toss();
   function mainBtn(text, quiet) {
     const b = $('btnMain'); b.hidden = !text; b.classList.toggle('early', !!quiet); if (text) b.textContent = text;
-    $('btnCard').hidden = true;
+    $('btnCard').hidden = $('btnMotion').hidden = true;
   }
   function labels() {
     const s = Store.get(), t = s.tab, sum = Store.sum(s.all);
@@ -50,12 +51,18 @@ if (document.fonts) {
     $('placeName').textContent = PLACES.find(p => p.id === s.place).name;
     $('stMoney').textContent = Card.won(sum.money); $('stLife').textContent = '+' + sum.life.toLocaleString('ko-KR') + '분';
     $('btnSound').textContent = s.sound ? '소리 켬' : '소리 끔';
+    $('btnMove').hidden = !Motion.supported; $('btnMove').textContent = Motion.on ? '움직임 켬' : '움직임 끔';
   }
 
   /* ---------- 새로 꺼내기 / 버리기 ---------- */
   function fresh() {
     stage = 'play'; G.fade = 1; $('say').hidden = true; mainBtn('');
-    mode = Modes[tab()]; mode.start(); labels();
+    mode = Modes[tab()]; mode.start(); labels(); offer();
+  }
+  /* 움직임을 아직 안 켠 휴대폰에는 시작 전에 켜기 버튼을 보여준다 */
+  function offer() {
+    const m = HINTS[tab()].motion; $('btnMotion').hidden = !(m && Motion.supported && !Motion.on && stage === 'play' && mode.phase === 'fresh');
+    if (m) $('btnMotion').textContent = m.ask;
   }
   function toss() {
     if (stage !== 'play' || mode.phase === 'fresh') return;
@@ -150,6 +157,18 @@ if (document.fonts) {
   const on = (id, fn) => $(id).addEventListener('click', () => { $(id).blur(); fn(); });
   on('btnMain', () => stage === 'done' ? fresh() : toss());
   on('btnSound', () => { Store.set({ sound: !Store.get().sound }); Sound.set(Store.get().sound); labels(); });
+
+  /* ---------- 기울이기와 흔들기 ---------- */
+  const playing = () => stage === 'play' && !document.querySelector('dialog[open]');
+  for (const [from, to] of [['tilt', 'tilt'], ['flick', 'flick'], ['shake', 'snuff']]) Motion[from] = v => { if (playing() && mode[to]) mode[to](v); };
+  const moved = text => { labels(); offer(); if (stage === 'play' && mode.phase === 'fresh') { mode.start(); offer(); } if (text) G.hint(text, stage === 'play' && mode.phase === 'fresh' ? HINTS[tab()].fresh : ''); };
+  Motion.lost = () => { Store.set({ motion: false }); moved('여기서는 움직임을 못 읽어요'); };
+  async function moveOn() {
+    const ok = await Motion.start() === 'on'; Store.set({ motion: ok }); moved(ok ? '' : '움직임 허용이 꺼져 있어요');
+  }
+  on('btnMotion', moveOn);
+  on('btnMove', () => { if (!Motion.on) return moveOn(); mode.leave(); Motion.stop(); Store.set({ motion: false }); moved(); });
+
   document.querySelectorAll('.nb').forEach(a => a.addEventListener('click', () => a.blur()));
   document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => {
     b.blur(); if (stage === 'toss' || b.dataset.tab === tab()) return;
@@ -216,5 +235,7 @@ if (document.fonts) {
 
   Sound.setup(Store.get().sound, Store.get().place);
   layout(); fresh(); requestAnimationFrame(frame);
+  /* 지난번에 켜 둔 사람은 이어서 쓴다. 아이폰은 누르지 않으면 허락을 못 받으므로 조용히 넘어가고 켜기 버튼이 남는다 */
+  if (Motion.supported && Store.get().motion) Motion.start().then(r => { if (r === 'on') moved(); });
   Fonts.ready.then(layout);
 })();

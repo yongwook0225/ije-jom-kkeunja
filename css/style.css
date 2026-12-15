@@ -22,6 +22,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px soli
 header { padding-top: max(14px, env(safe-area-inset-top)); display: grid; grid-template-columns: 1fr auto; align-items: center; row-gap: 8px; }
 h1 { font-size: clamp(26px, 7.4vw, 38px); text-shadow: 0 2px 14px #0d1222b3; }
 .quiet { font-size: 14px; color: var(--soft); padding: 0 4px; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #ffffff55; }
+.toggles { display: flex; gap: 4px; }
 #tabs { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); background: #0d1222a6; border-radius: 12px; padding: 4px; }
 #tabs button { border-radius: 9px; font-weight: 600; font-size: 17px; color: var(--soft); }
 #tabs button[aria-pressed=true] { background: var(--ink); color: var(--navy); }
