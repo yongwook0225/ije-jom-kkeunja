@@ -20,8 +20,8 @@ if (document.fonts) {
 
   /* ---------- 화면 크기와 배경 ---------- */
   function layout() {
-    const W = G.W = innerWidth, H = G.H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
-    G.cx = W / 2; G.top = $('top').getBoundingClientRect().bottom; G.ledge = $('bottom').getBoundingClientRect().top - 14;
+    const box = $('stage'), y0 = box.getBoundingClientRect().top, W = G.W = box.clientWidth, H = G.H = box.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+    G.cx = W / 2; G.top = $('top').getBoundingClientRect().bottom - y0; G.ledge = $('bottom').getBoundingClientRect().top - y0 - 14;
     cv.width = bg.width = W * dpr; cv.height = bg.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     Smoke.resize(W, H); for (const k in Modes) Modes[k].layout();
     backdrop();

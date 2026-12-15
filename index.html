@@ -14,18 +14,13 @@
   <link rel="stylesheet" href="./css/neighbors.css">
 </head>
 <body>
-  <canvas id="view" aria-hidden="true"></canvas>
 
   <nav id="nb" aria-label="다른 서비스">
     <a class="nb nb-chama" href="https://zhfpdlwmej-creator.github.io/igeolchama/" target="_blank" rel="noopener" draggable="false" aria-label="광고: 이걸참아? 퇴근하고 집에 가는 게임 (새 창)">
       <svg class="nb-icon" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#f5c518"/><circle cx="16" cy="17.5" r="10.5" fill="#8f1110"/><circle cx="16" cy="15" r="10.5" fill="#d3201f"/><path d="M9.5 12a7 7 0 0 1 6-4.5" fill="none" stroke="#ff8a7e" stroke-width="2" stroke-linecap="round"/></svg>
       <b>이걸 참아?</b>
       <span class="nb-copy">퇴근하고<br> 집에 가는 게임</span>
-      <svg class="nb-scene" viewBox="0 0 160 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-        <defs><linearGradient id="nbDusk" x2="0" y2="1"><stop stop-color="#16303f"/><stop offset=".45" stop-color="#c98f8a"/><stop offset=".7" stop-color="#f3b27c"/></linearGradient></defs>
-        <path fill="url(#nbDusk)" d="M0 0h160v300H0z"/>
-        <path fill="#22333f" d="M6 100h52v200H6zM108 74h52v226h-52zM58 170h50v130H58z"/>
-        <g fill="#ffd98a"><path d="M14 112h7v9h-7z"/><path d="M28 112h7v9h-7z"/><path d="M14 130h7v9h-7z"/><path d="M42 130h7v9h-7z"/><path d="M28 148h7v9h-7z"/><path d="M14 166h7v9h-7z"/><path d="M42 166h7v9h-7z"/><path d="M118 86h7v9h-7z"/><path d="M132 86h7v9h-7z"/><path d="M146 104h7v9h-7z"/><path d="M118 122h7v9h-7z"/><path d="M132 140h7v9h-7z"/><path d="M146 140h7v9h-7z"/><path d="M118 158h7v9h-7z"/></g>
+      <svg class="nb-scene" viewBox="10 168 140 124" aria-hidden="true">
         <rect x="20" y="178" width="120" height="112" rx="16" fill="#b98f06"/><rect x="20" y="172" width="120" height="112" rx="16" fill="#f5c518"/>
         <circle cx="80" cy="235" r="44" fill="#8f1110"/><circle cx="80" cy="226" r="44" fill="#d3201f"/><path d="M48 212a35 35 0 0 1 26-20" fill="none" stroke="#ff8a7e" stroke-width="5" stroke-linecap="round"/>
         <text x="80" y="223" text-anchor="middle" font-size="23" font-weight="900" fill="#fff">참기<tspan x="80" dy="26">포기</tspan></text>
@@ -34,21 +29,54 @@
       <small>광고</small>
     </a>
     <a class="nb nb-route" href="https://routetory.kr/" target="_blank" rel="noopener" draggable="false" aria-label="광고: 루트토리. AI가 만들어 주는 여행 코스 (새 창)">
-      <svg class="nb-icon" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#f2542d"/><circle cx="7" cy="25" r="2.1" fill="#fff"/><circle cx="12.5" cy="22" r="1.4" fill="#fff"/><g transform="translate(19 13) rotate(-26) scale(.0825)"><path d="M132 0L-112-84-30 12Z" fill="#fff"/><path d="M132 0L-30 12-50 90Z" fill="#ffe1d6"/><path d="M-30 12L-50 90-4 34Z" fill="#ffc2ad"/></g></svg>
+      <svg class="nb-icon" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#ff8a5c"/><circle cx="7" cy="25" r="2.1" fill="#fff"/><circle cx="12.5" cy="22" r="1.4" fill="#fff"/><g transform="translate(19 13) rotate(-26) scale(.0825)"><path d="M132 0L-112-84-30 12Z" fill="#fff"/><path d="M132 0L-30 12-50 90Z" fill="#ffe1d6"/><path d="M-30 12L-50 90-4 34Z" fill="#ffc2ad"/></g></svg>
       <b>루트토리</b>
       <span class="nb-copy">AI가 짜 주는<br> 여행 코스</span>
-      <svg class="nb-scene" viewBox="0 0 160 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-        <defs><linearGradient id="nbCoral" x2="1" y2="1"><stop stop-color="#ff8a5c"/><stop offset="1" stop-color="#f2542d"/></linearGradient></defs>
-        <path fill="url(#nbCoral)" d="M0 70C40 40 110 96 160 52V300H0z"/>
-        <path d="M30 262C84 272 128 246 98 216S38 190 68 164 112 150 108 132" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-dasharray=".1 13"/>
-        <circle cx="30" cy="262" r="10" fill="#fff"/><circle cx="30" cy="262" r="4" fill="#f2542d"/>
-        <g fill="#fff"><path d="M112 236c-9-12-14-17-14-25a14 14 0 0 1 28 0c0 8-5 13-14 25z"/><path d="M52 198c-9-12-14-17-14-25a14 14 0 0 1 28 0c0 8-5 13-14 25z"/></g><g fill="#f2542d"><circle cx="112" cy="211" r="5"/><circle cx="52" cy="173" r="5"/></g>
-        <g transform="translate(100 110) rotate(-26) scale(.36)"><path d="M132 0L-112-84-30 12Z" fill="#fff"/><path d="M132 0L-30 12-50 90Z" fill="#ffe1d6"/><path d="M-30 12L-50 90-4 34Z" fill="#ffc2ad"/></g>
+      <svg class="nb-scene" viewBox="0 0 200 110" aria-hidden="true">
+        <path d="M18 92C60 104 70 60 100 66S136 74 142 50" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-dasharray=".1 13"/>
+        <circle cx="18" cy="92" r="9" fill="#fff"/><circle cx="18" cy="92" r="4" fill="#f2542d"/>
+        <path d="M88 62c-10-13-15-19-15-28a15 15 0 0 1 30 0c0 9-5 15-15 28z" fill="#fff"/><circle cx="88" cy="34" r="5.5" fill="#f2542d"/>
+        <g transform="translate(148 36) rotate(-22) scale(.32)"><path d="M132 0L-112-84-30 12Z" fill="#fff"/><path d="M132 0L-30 12-50 90Z" fill="#ffe1d6"/><path d="M-30 12L-50 90-4 34Z" fill="#ffc2ad"/></g>
       </svg>
       <span class="nb-go">코스 만들기</span>
       <small>광고</small>
     </a>
+    <a class="nb nb-lynkit" href="https://lynkit.co.kr/" target="_blank" rel="noopener" draggable="false" aria-label="광고: 링잇. 상품 하나로, 홍보부터 판매까지 (새 창)">
+      <svg class="nb-icon" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#fff"/><g fill="none" stroke-width="3.4"><rect x="5" y="11.5" width="13" height="9" rx="4.5" stroke="#0a8571"/><path d="M16 16a4.5 4.5 0 0 1 4.500-4.500h2a4.500 4.500 0 0 1 0 9h-2" stroke="#0b77a3" stroke-linecap="round"/></g></svg>
+      <b>링잇</b>
+      <span class="nb-copy">상품 하나로,<br> 홍보부터 판매까지</span>
+      <svg class="nb-scene" viewBox="0 0 200 110" aria-hidden="true">
+        <rect x="10" y="26" width="58" height="58" rx="10" fill="#fff"/><path d="M24 44h26v14a13 13 0 0 1-26 0zM50 48h4a6 6 0 0 1 0 12h-4" fill="none" stroke="#0a8571" stroke-width="5" stroke-linejoin="round"/><path d="M32 33v5M42 33v5" stroke="#0a8571" stroke-width="4" stroke-linecap="round"/>
+        <path d="M78 55h22m-8-8 8 8-8 8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="112" y="4" width="62" height="102" rx="12" fill="#0f1f22"/><rect x="117" y="10" width="52" height="90" rx="7" fill="#bff0e4"/><circle cx="143" cy="50" r="17" fill="#0b77a3"/><path d="M138 41v18l15-9z" fill="#fff"/><path d="M125 84h24" stroke="#0a8571" stroke-width="5" stroke-linecap="round"/>
+        <path d="M176 30c-9-7-14-11-14-17a7.500 7.500 0 0 1 14-4 7.500 7.500 0 0 1 14 4c0 6-5 10-14 17z" fill="#ff6b6b"/>
+      </svg>
+      <span class="nb-go">판매 시작하기</span>
+      <small>광고</small>
+    </a>
+    <a class="nb nb-gal" href="https://galsaram.com/" target="_blank" rel="noopener" draggable="false" aria-label="광고: 갈사람. 팀 점심을 투표로 정하는 서비스 (새 창)">
+      <svg class="nb-icon" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7" fill="#ffe07a" stroke="#2b2545" stroke-width="2"/><path d="M8 16.500l5.500 5.500L24.500 10.500" fill="none" stroke="#2b2545" stroke-width="3.600" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <b>갈사람</b>
+      <span class="nb-copy">팀 점심,<br> 투표로 정해요</span>
+      <svg class="nb-scene" viewBox="0 0 200 110" aria-hidden="true">
+        <g stroke="#2b2545" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 106c0-24 10-34 28-34s28 10 28 34z" fill="#ffb3c1"/><circle cx="42" cy="52" r="18" fill="#fff"/>
+          <path d="M130 106c0-24 10-34 28-34s28 10 28 34z" fill="#cfc2ff"/><circle cx="158" cy="52" r="18" fill="#fff"/>
+          <path d="M122 76l14-44" fill="none" stroke-width="18"/><path d="M122 76l14-44" fill="none" stroke="#ffe07a" stroke-width="10"/>
+          <path d="M66 106c0-28 12-40 34-40s34 12 34 40z" fill="#ffe07a"/><circle cx="100" cy="42" r="21" fill="#fff"/>
+          <circle cx="138" cy="20" r="14" fill="#fff"/><path d="M132 20l5 5 8-9" fill="none"/>
+          <path d="M93 46c4 5 10 5 14 0M37 56c3 4 7 4 10 0M153 56c3 4 7 4 10 0" fill="none" stroke-width="3"/>
+        </g>
+        <g fill="#2b2545"><circle cx="93" cy="38" r="2.600"/><circle cx="107" cy="38" r="2.600"/><circle cx="36" cy="49" r="2.300"/><circle cx="48" cy="49" r="2.300"/><circle cx="152" cy="49" r="2.300"/><circle cx="164" cy="49" r="2.300"/></g>
+      </svg>
+      <span class="nb-go">점심팟 만들기</span>
+      <small>광고</small>
+    </a>
   </nav>
+
+  <!-- 본 화면. 배너 자리만큼 줄어든다 -->
+  <div id="stage">
+  <canvas id="view" aria-hidden="true"></canvas>
 
   <header id="top">
     <h1>이제 좀 끊자</h1>
@@ -77,6 +105,7 @@
     </div>
     <p class="fine">늘어난 수명 <b id="stLife"></b>. 니코틴도 알코올도 없는 성인용 가짜입니다.</p>
   </footer>
+  </div>
 
   <dialog id="dlgPick" aria-labelledby="pickTitle">
     <h2 id="pickTitle"></h2>
