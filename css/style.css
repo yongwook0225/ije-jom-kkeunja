@@ -27,7 +27,7 @@ h1 { font-size: clamp(26px, 7.4vw, 38px); text-shadow: 0 2px 14px #0d1222b3; }
 #tabs button[aria-pressed=true] { background: var(--ink); color: var(--navy); }
 /* 버린 뒤에 완성되는 문장. 놀이 화면 위에 겹쳐 뜬다 */
 #say { position: absolute; top: 100%; left: 20px; right: 20px; margin-top: 16px; animation: say .7s ease-out; text-shadow: 0 2px 16px #0d1222cc; }
-#say p { font-size: clamp(27px, 7.6vw, 42px); }
+#say p { font-size: clamp(27px, 7.6vw, 42px); text-wrap: balance; }
 #say small { display: inline-block; margin-top: 10px; font-size: 15px; font-weight: 600; text-shadow: none; background: var(--paper); color: var(--red); padding: 4px 12px; border-radius: 6px; }
 @keyframes say { from { opacity: 0; transform: translateY(12px); } }
 
