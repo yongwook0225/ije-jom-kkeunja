@@ -1,0 +1,88 @@
+:root { color-scheme: dark; --ink: #fff8ec; --soft: #d5d6e3; --night: #171d30; --ember: #ff8a5c; --paper: #fffaf0; --navy: #1c2238; --red: #c93a24; }
+* { box-sizing: border-box; min-width: 0; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body {
+  background: var(--night); color: var(--ink);
+  font: 16px/1.5 "IBM Plex Sans KR", "Malgun Gothic", sans-serif;
+  display: flex; flex-direction: column; justify-content: space-between;
+  touch-action: none; cursor: pointer; word-break: keep-all;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+#view { position: fixed; inset: 0; width: 100%; height: 100%; }
+header, footer {
+  position: relative; pointer-events: none; width: 100%; max-width: 680px; margin-inline: auto;
+  padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right));
+}
+header button, footer button { pointer-events: auto; }
+h1, h2, #say p { font-family: "Gowun Batang", "Batang", serif; font-weight: 700; line-height: 1.25; letter-spacing: -.02em; }
+button, a { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; min-height: 44px; }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--ember); outline-offset: 2px; }
+
+header { padding-top: max(14px, env(safe-area-inset-top)); display: grid; grid-template-columns: 1fr auto; align-items: center; row-gap: 8px; }
+h1 { font-size: clamp(26px, 7.4vw, 38px); text-shadow: 0 2px 14px #0d1222b3; }
+.quiet { font-size: 14px; color: var(--soft); padding: 0 4px; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #ffffff55; }
+#tabs { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); background: #0d1222a6; border-radius: 12px; padding: 4px; }
+#tabs button { border-radius: 9px; font-weight: 600; font-size: 17px; color: var(--soft); }
+#tabs button[aria-pressed=true] { background: var(--ink); color: var(--navy); }
+/* 버린 뒤에 완성되는 문장. 놀이 화면 위에 겹쳐 뜬다 */
+#say { position: absolute; top: 100%; left: 20px; right: 20px; margin-top: 16px; animation: say .7s ease-out; text-shadow: 0 2px 16px #0d1222cc; }
+#say p { font-size: clamp(27px, 7.6vw, 42px); }
+#say small { display: inline-block; margin-top: 10px; font-size: 15px; font-weight: 600; text-shadow: none; background: var(--paper); color: var(--red); padding: 4px 12px; border-radius: 6px; }
+@keyframes say { from { opacity: 0; transform: translateY(12px); } }
+
+footer { padding-bottom: max(10px, env(safe-area-inset-bottom)); text-align: center; }
+#hint { font-size: 18px; font-weight: 600; min-height: 27px; }
+/* 버튼이 없어도 자리는 남겨 화면이 출렁이지 않게 한다 */
+.acts { display: flex; justify-content: center; gap: 8px; min-height: 52px; margin: 8px 0 10px; }
+.main { display: inline-flex; align-items: center; justify-content: center; background: var(--ink); color: var(--navy); font-weight: 600; font-size: 17px; padding: 0 24px; min-height: 52px; border-radius: 10px; text-decoration: none; transition: transform .12s; }
+.main:active { transform: scale(.97); }
+.acts .early { background: #ffffff26; color: var(--ink); font-weight: 400; font-size: 16px; }
+.opts { display: flex; gap: 8px; }
+.opts button { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.3; padding: 6px 4px; background: #ffffff14; border-radius: 10px; min-height: 52px; }
+.opts small { font-size: 13px; color: var(--soft); }
+.opts b { font-size: 15px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fine { font-size: 13px; color: #b6bacb; margin-top: 8px; }
+.fine b { color: var(--ink); font-weight: 600; }
+
+dialog {
+  margin: auto; width: min(440px, calc(100% - 32px)); max-height: 88%; overflow: auto; touch-action: pan-y; cursor: default;
+  border: 0; border-radius: 14px; padding: 22px; background: var(--paper); color: var(--navy);
+}
+dialog::backdrop { background: #0d1222b8; }
+dialog h2 { font-size: 24px; margin-bottom: 14px; }
+dialog ul { list-style: none; padding: 0; }
+dialog .main { background: var(--navy); color: var(--paper); width: 100%; margin-top: 10px; }
+dialog .main.early, #dlgPick .close { background: #1c223814; color: var(--navy); }
+dialog .main:disabled { background: #1c223814; color: #5b5f73; cursor: default; }
+
+#pickList { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-bottom: 6px; }
+#pickList button { display: flex; flex-direction: column; align-items: center; padding: 8px 6px 10px; border-radius: 10px; background: #e9e2d2; line-height: 1.35; }
+#pickList button[aria-pressed=true] { outline: 3px solid var(--red); outline-offset: -3px; }
+#pickList button:disabled { background: #ddd6c6; cursor: default; }
+#pickList canvas { width: 100%; max-width: 110px; border-radius: 6px; }
+#pickList b { font-size: 15px; margin-top: 6px; }
+#pickList span { font-size: 13px; color: #555a70; }
+
+#dlgReceipt { border-radius: 4px; padding-top: 26px; }
+#dlgReceipt h2, #rcDate { text-align: center; }
+#dlgReceipt h2 { margin-bottom: 2px; }
+#rcDate, .note { font-size: 13px; color: #5b5f73; }
+#dlgReceipt > ul { border-top: 1px dashed #1c223866; margin-top: 12px; padding-top: 10px; }
+#dlgReceipt > ul li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-variant-numeric: tabular-nums; }
+#dlgReceipt li b { font-weight: 600; }
+#dlgReceipt .sum b { color: var(--red); font-size: 18px; }
+details { border-top: 1px dashed #1c223866; margin-top: 10px; }
+summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-weight: 600; }
+summary::after { content: "펼치기"; font-size: 14px; font-weight: 400; text-decoration: underline; text-underline-offset: 4px; }
+details[open] summary::after { content: "접기"; }
+details li { padding: 6px 0; font-size: 15px; }
+.note { border-top: 1px dashed #1c223866; padding: 10px 0 4px; }
+
+#dlgCard { width: min(360px, calc(100% - 32px)); padding: 14px; }
+.two { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.two .main { padding: 0 8px; font-size: 16px; }
+#cardImg { display: block; max-width: 100%; max-height: 58vh; margin: 0 auto; border-radius: 8px; -webkit-touch-callout: default; }
+
+@media (max-height: 620px) { h1 { font-size: 22px; } .fine { display: none; } .acts { margin: 4px 0 6px; } }
+@media (prefers-reduced-motion: reduce) { #say { animation: none; } .main { transition: none; } }

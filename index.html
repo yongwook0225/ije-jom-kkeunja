@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>이제 좀 끊자</title>
+  <meta name="description" content="술, 담배, 게임을 화면에서만 하고 버립니다. 꾹 누르면 타고, 따르고, 뽑힙니다. 아낀 돈은 영수증으로 드려요.">
+  <meta name="theme-color" content="#171d30">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d2f52'/%3E%3Cpath fill='%23c98d4f' d='M12 20h8v9h-8z'/%3E%3Cpath fill='%23fbf6ea' d='M12 9h8v11h-8z'/%3E%3Cpath fill='%23ff6a3d' d='M12 5h8v4h-8z'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <canvas id="view" aria-hidden="true"></canvas>
+
+  <header id="top">
+    <h1>이제 좀 끊자</h1>
+    <button id="btnSound" class="quiet" type="button">소리 켬</button>
+    <nav id="tabs" aria-label="끊을 것">
+      <button type="button" data-tab="drink">술</button>
+      <button type="button" data-tab="smoke">담배</button>
+      <button type="button" data-tab="game">게임</button>
+    </nav>
+    <div id="say" aria-live="polite" hidden>
+      <p><span id="sayBefore"></span><br><span id="sayTail"></span></p>
+      <small id="sayGain"></small>
+    </div>
+  </header>
+
+  <footer id="bottom">
+    <p id="hint" role="status"></p>
+    <div class="acts">
+      <button id="btnCard" class="main" type="button" hidden>인증 카드 만들기</button>
+      <button id="btnMain" class="main" type="button" hidden>버리기</button>
+    </div>
+    <div class="opts">
+      <button id="btnSkin" type="button"><small>종류</small><b id="skinName"></b></button>
+      <button id="btnPlace" type="button"><small>장소</small><b id="placeName"></b></button>
+      <button id="btnReceipt" type="button"><small>영수증</small><b id="stMoney"></b></button>
+    </div>
+    <p class="fine">늘어난 수명 <b id="stLife"></b>. 니코틴도 알코올도 없는 성인용 가짜입니다.</p>
+  </footer>
+
+  <dialog id="dlgPick" aria-labelledby="pickTitle">
+    <h2 id="pickTitle"></h2>
+    <div id="pickList"></div>
+    <button class="main close" type="button">닫기</button>
+  </dialog>
+
+  <dialog id="dlgReceipt" aria-labelledby="rcTitle">
+    <h2 id="rcTitle">이제 좀 끊자 영수증</h2>
+    <p id="rcDate"></p>
+    <ul id="rcToday"></ul>
+    <ul id="rcAll"></ul>
+    <details><summary id="rcSeen"></summary><ul id="rcLines"></ul></details>
+    <p class="note">실제로 샀다면 냈을 돈입니다. 술은 식당 가격 어림값, 수명은 담배 1개비당 11분이라는 2000년 영국의학저널(BMJ) 추정치입니다.</p>
+    <button id="btnCard2" class="main" type="button"></button>
+    <button class="main early close" type="button">닫기</button>
+  </dialog>
+
+  <dialog id="dlgCard" aria-label="인증 카드">
+    <img id="cardImg" alt="오늘 아낀 돈 인증 카드">
+    <div class="two">
+      <button id="btnShare" class="main" type="button">공유하기</button>
+      <a id="btnSave" class="main" download="ije-jom-kkeunja.png">이미지 저장</a>
+    </div>
+    <button class="main early close" type="button">닫기</button>
+  </dialog>
+
+  <script src="./js/data.js"></script>
+  <script src="./js/store.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/smoke.js"></script>
+  <script src="./js/places.js"></script>
+  <script src="./js/items.js"></script>
+  <script src="./js/modes.js"></script>
+  <script src="./js/card.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
