@@ -128,7 +128,7 @@ if (document.fonts) {
   }
 
   /* ---------- 누르기 입력 ---------- */
-  const isUi = e => e.target.closest && e.target.closest('button, dialog');
+  const isUi = e => e.target.closest && e.target.closest('button, a, dialog');
   let pointer = null;
   const press = () => { if (stage === 'play' && !document.querySelector('dialog[open]')) mode.press(); };
   const letGo = () => { pointer = null; if (stage === 'play') mode.release(); };
@@ -150,6 +150,7 @@ if (document.fonts) {
   const on = (id, fn) => $(id).addEventListener('click', () => { $(id).blur(); fn(); });
   on('btnMain', () => stage === 'done' ? fresh() : toss());
   on('btnSound', () => { Store.set({ sound: !Store.get().sound }); Sound.set(Store.get().sound); labels(); });
+  document.querySelectorAll('.nb').forEach(a => a.addEventListener('click', () => a.blur()));
   document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => {
     b.blur(); if (stage === 'toss' || b.dataset.tab === tab()) return;
     mode.release(); mode.leave(); Smoke.clear(); Store.set({ tab: b.dataset.tab }); fresh();
