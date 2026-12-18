@@ -18,7 +18,7 @@ const Motion = (() => {
   const me = {
     on: false,
     supported: !!(DO && DM && window.isSecureContext && matchMedia('(pointer: coarse)').matches),
-    tilt() {}, flick() {}, shake() {}, lost() {},
+    tilt() {}, flick() {}, shake() {}, look() {}, lost() {},
     /* 아이폰 허용 창은 손가락으로 누른 순간에만 뜨므로 click 안에서 바로 불러야 한다. 결과: 'on' | 'denied' */
     async start() {
       if (me.on) return 'on';
@@ -36,6 +36,16 @@ const Motion = (() => {
       removeEventListener('deviceorientation', onTilt); removeEventListener('devicemotion', onMove);
     }
   };
+
+  /* 자이로가 주는 회전 속도(도/초)를 시간만큼 더한다. 세로로 든 화면 기준: y축 회전 = 좌우, x축 회전 = 위아래 */
+  let lookAt = 0;
+  function look(r) {
+    const now = performance.now() / 1000, dt = Math.min(.1, now - lookAt); lookAt = now;
+    if (!r || r.beta === null || r.gamma === null || !dt) return;
+    const a = ((screen.orientation ? screen.orientation.angle : window.orientation) || 0) * RAD;
+    const yaw = r.gamma * Math.cos(a) + r.beta * Math.sin(a), pitch = r.beta * Math.cos(a) - r.gamma * Math.sin(a);
+    me.look(-yaw * dt, -pitch * dt);
+  }
 
   function onTilt(e) {
     if (e.beta === null || e.gamma === null) return;
@@ -57,6 +67,7 @@ const Motion = (() => {
       still = still ? { x: still.x + (q.x - still.x) * .1, y: still.y + (q.y - still.y) * .1, z: still.z + (q.z - still.z) * .1 } : { x: q.x, y: q.y, z: q.z };
       a = { x: q.x - still.x, y: q.y - still.y, z: q.z - still.z };
     }
+    look(e.rotationRate);
     const f = Math.hypot(a.x, a.y, a.z), t = performance.now() / 1000;
     if (f > MOTION.shake && !high) {
       high = true; hits = hits.filter(h => t - h < MOTION.shakeWindow); hits.push(t);

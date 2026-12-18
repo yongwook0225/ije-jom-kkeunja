@@ -33,7 +33,7 @@ h1 { font-size: clamp(26px, 7.4vw, 38px); text-shadow: 0 2px 14px #0d1222b3; }
 @keyframes say { from { opacity: 0; transform: translateY(12px); } }
 
 footer { padding-bottom: max(10px, env(safe-area-inset-bottom)); text-align: center; }
-#hint { font-size: 18px; font-weight: 600; min-height: 27px; }
+#hint { font-size: 18px; font-weight: 600; min-height: 27px; text-shadow: 0 1px 10px #0d1222, 0 0 3px #0d1222cc; }
 /* 버튼이 없어도 자리는 남겨 화면이 출렁이지 않게 한다 */
 .acts { display: flex; justify-content: center; gap: 8px; min-height: 52px; margin: 8px 0 10px; }
 .main { display: inline-flex; align-items: center; justify-content: center; background: var(--ink); color: var(--navy); font-weight: 600; font-size: 17px; padding: 0 24px; min-height: 52px; border-radius: 10px; text-decoration: none; transition: transform .12s; }

@@ -48,6 +48,16 @@ const Smoke = (() => {
         r0: unit * .05, r1: unit * rnd(.32, .6) * size, life: rnd(3, 5.5) * Math.sqrt(size), alpha: rnd(.16, .3), sway: unit * .12
       });
     },
+    /* 1인칭: 화면 아래(내 입)에서 앞으로 내뿜는 연기. unit = 화면 크기 기준 길이(px) */
+    exhale(x, y, unit, power, size, thin = 1) {
+      const a = rnd(-.6, .6), v = unit * rnd(1.1, 1.9) * (.6 + power * .5);
+      add({
+        x: x + rnd(-unit * .16, unit * .16), y: y + rnd(-unit * .05, unit * .05), vx: Math.sin(a) * v, vy: -Math.cos(a) * v, drag: 1.5, lift: unit * .1,
+        r0: unit * .12, r1: unit * rnd(.32, .56) * size, life: rnd(2.6, 4.6) * Math.sqrt(size), alpha: rnd(.28, .44) * thin, sway: unit * .08
+      });
+    },
+    /* 고개를 돌리면 떠 있는 연기도 같이 밀린다 */
+    shift(dx, dy) { for (const p of list) { p.x += dx; p.y += dy; } },
     /* 담배 끝에서 피어오르는 실연기 */
     wisp(x, y, unit, k) {
       add({

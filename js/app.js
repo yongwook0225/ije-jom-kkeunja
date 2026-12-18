@@ -12,9 +12,10 @@ if (document.fonts) {
 }
 
 (() => {
-  const cv = $('view'), ctx = cv.getContext('2d'), bg = document.createElement('canvas'), { clamp } = Items;
+  const cv = $('view'), ctx = cv.getContext('2d'), { clamp } = Items;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let mode, stage = 'play';          // play -> toss -> done
+  let mode, stage = 'play';          // play -> toss -> done (G.stage 에도 같이 적는다)
+  const setStage = s => { stage = G.stage = s; };
   let tossT = 0, thudded = false, early = false, binUp = 0, shake = 0, clock = 0, hintTimer = 0, cardUrl = '', cardFile = null;
   const tab = () => Store.get().tab;
 
@@ -22,13 +23,28 @@ if (document.fonts) {
   function layout() {
     const box = $('stage'), y0 = box.getBoundingClientRect().top, W = G.W = box.clientWidth, H = G.H = box.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
     G.cx = W / 2; G.top = $('top').getBoundingClientRect().bottom - y0; G.ledge = $('bottom').getBoundingClientRect().top - y0 - 14;
-    cv.width = bg.width = W * dpr; cv.height = bg.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     Smoke.resize(W, H); for (const k in Modes) Modes[k].layout();
-    backdrop();
+    Scene.resize(W, H, G.ledge, dpr); backdrop();
   }
-  function backdrop() {
-    const c = bg.getContext('2d'), k = bg.width / G.W;
-    c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, G.W, G.H); Places.paint(Store.get().place, c, G.W, G.H, G.ledge);
+  function backdrop() { G.place = Store.get().place; Scene.use(G.place); }
+
+  /* ---------- 시선: 담배 탭에서만 고개를 돌려 둘러본다 ---------- */
+  const cam = { x: 0, y: 0 }, aim = { x: 0, y: 0 }, fine = matchMedia('(pointer: fine)').matches;
+  let dragging = false, gyroAt = -9;
+  const lookable = () => tab() === 'smoke' && stage === 'play' && !document.querySelector('dialog[open]');
+  const turn = (dx, dy) => { aim.x = clamp(aim.x + dx, -1, 1); aim.y = clamp(aim.y + dy, -1, 1); };
+  function look(dt) {
+    let tx = 0, ty = 0;
+    if (lookable()) {
+      /* 손을 놓고 있으면 시선이 천천히 정면으로 돌아온다(마우스는 그대로 둔다) */
+      if (!dragging && !fine) { const k = Math.exp(-dt * (clock - gyroAt < 1.5 ? .08 : .35)); aim.x *= k; aim.y *= k; }
+      tx = aim.x + (calm ? 0 : Math.sin(clock * .23) * .035 + Math.sin(clock * .61) * .012);
+      ty = aim.y + (calm ? 0 : Math.sin(clock * .31) * .05);
+    } else { aim.x = aim.y = 0; }
+    const nx = cam.x + (tx - cam.x) * Math.min(1, dt * 5), ny = cam.y + (ty - cam.y) * Math.min(1, dt * 5);
+    Smoke.shift(-(nx - cam.x) * Scene.span * .7, -(ny - cam.y) * Scene.vspan * .7);   // 떠 있는 연기도 같이 밀린다
+    cam.x = nx; cam.y = ny;
   }
 
   /* ---------- 글자와 버튼 ---------- */
@@ -56,7 +72,7 @@ if (document.fonts) {
 
   /* ---------- 새로 꺼내기 / 버리기 ---------- */
   function fresh() {
-    stage = 'play'; G.fade = 1; $('say').hidden = true; mainBtn('');
+    setStage('play'); G.fade = 1; $('say').hidden = true; mainBtn('');
     mode = Modes[tab()]; mode.start(); labels(); offer();
   }
   /* 움직임을 아직 안 켠 휴대폰에는 시작 전에 켜기 버튼을 보여준다 */
@@ -66,12 +82,12 @@ if (document.fonts) {
   }
   function toss() {
     if (stage !== 'play' || mode.phase === 'fresh') return;
-    mode.release(); early = mode.phase !== 'end'; stage = 'toss'; tossT = 0; thudded = false;
+    mode.release(); early = mode.phase !== 'end'; setStage('toss'); tossT = 0; thudded = false;
     mode.leave(); mainBtn(''); G.hint('');
   }
   const subject = w => w + ((w.charCodeAt(w.length - 1) - 0xAC00) % 28 ? '이' : '가');   // 받침에 맞는 조사
   function tossed() {
-    stage = 'done';
+    setStage('done');
     const t = tab(), r = Store.toss(t, early), life = t === 'smoke' ? `, 수명 +${CONFIG.lifePerCigarette}분` : '';
     $('sayBefore').textContent = TABS[t].before; $('sayTail').textContent = r.text;
     $('sayGain').textContent = `방금 참아서 아낀 돈 ${Card.won(r.item.price)}${life}`;
@@ -83,6 +99,7 @@ if (document.fonts) {
   /* ---------- 매 프레임 ---------- */
   function update(dt) {
     clock += dt; if (stage !== 'done') mode.update(dt);
+    look(dt);
     Smoke.step(dt); shake = Math.max(0, shake - dt * 3);
     if (stage === 'toss') {
       tossT += dt; G.fade = clamp(1 - tossT * 4, 0, .999);
@@ -92,8 +109,7 @@ if (document.fonts) {
     binUp = clamp(binUp + (stage === 'play' ? -dt / .3 : dt / .35), 0, 1);
   }
   function draw() {
-    ctx.drawImage(bg, 0, 0, G.W, G.H);
-    Places.live(Store.get().place, ctx, G.W, G.ledge, calm ? 0 : clock);
+    Scene.draw(ctx, calm ? 0 : clock, cam);
     const size = clamp((G.ledge - G.top) * .42, 90, 190), binY = G.ledge + 5;
     const atBin = paint => {   // 통은 난간 뒤에서 올라온다
       ctx.save(); ctx.beginPath(); ctx.rect(0, 0, G.W, binY + 12); ctx.clip();
@@ -144,7 +160,16 @@ if (document.fonts) {
     if (isUi(e) || e.button > 0 || pointer !== null) return;
     pointer = e.pointerId; press();
   });
-  const up = e => { Sound.unlock(); if (e.pointerId === pointer) letGo(); };
+  const up = e => { Sound.unlock(); if (e.pointerId === pointer) { dragging = false; letGo(); } };
+  /* 누른 채로 밀면 둘러본다. 마우스는 누르지 않아도 움직이는 쪽을 본다 */
+  let px = 0, py = 0;
+  addEventListener('pointerdown', e => { px = e.clientX; py = e.clientY; }, true);
+  addEventListener('pointermove', e => {
+    if (!lookable()) return;
+    if (e.pointerType === 'mouse') { aim.x = clamp((e.clientX / innerWidth - .5) * 1.7, -1, 1); aim.y = clamp((e.clientY / innerHeight - .5) * 1.1, -1, 1); return; }
+    if (e.pointerId !== pointer) return;
+    dragging = true; turn(-(e.clientX - px) / (G.W * .55), -(e.clientY - py) / (G.H * .5)); px = e.clientX; py = e.clientY;
+  });
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
   addEventListener('contextmenu', e => { if (e.target.id !== 'cardImg') e.preventDefault(); });   // 카드 이미지는 길게 눌러 저장할 수 있게 둔다
   addEventListener('keydown', e => { if (e.code === 'Space' && !isUi(e)) { e.preventDefault(); Sound.unlock(); if (!e.repeat) press(); } });
@@ -161,6 +186,7 @@ if (document.fonts) {
   /* ---------- 기울이기와 흔들기 ---------- */
   const playing = () => stage === 'play' && !document.querySelector('dialog[open]');
   for (const [from, to] of [['tilt', 'tilt'], ['flick', 'flick'], ['shake', 'snuff']]) Motion[from] = v => { if (playing() && mode[to]) mode[to](v); };
+  Motion.look = (lr, ud) => { if (lookable()) { gyroAt = clock; turn(lr / 35, -ud / 28); } };
   const moved = text => { labels(); offer(); if (stage === 'play' && mode.phase === 'fresh') { mode.start(); offer(); } if (text) G.hint(text, stage === 'play' && mode.phase === 'fresh' ? HINTS[tab()].fresh : ''); };
   Motion.lost = () => { Store.set({ motion: false }); moved('여기서는 움직임을 못 읽어요'); };
   async function moveOn() {

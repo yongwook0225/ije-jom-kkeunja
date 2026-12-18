@@ -1,104 +1,177 @@
 /* 탭마다 다른 놀이. 공통 약속:
    tilt(각도) flick() snuff() 은 움직임을 켰을 때만 불린다(motion.js). 없는 탭은 무시
-   layout() start() press() release() update(dt) back(ctx) object(ctx) center() scale, phase: fresh -> on -> end (흔들어 끈 담배는 out)
+   layout() start() press() release() update(dt) back(ctx) object(ctx) front(ctx) center() scale, phase: fresh -> on -> end (흔들어 끈 담배는 out)
+   G.stage: play -> toss -> done (app.js), G.place: 지금 장소
    G 는 app.js 가 채워주는 화면 정보와 안내 함수 */
-const G = { W: 0, H: 0, top: 0, ledge: 0, cx: 0, fade: 1, hint() {}, started() {}, ended() {}, toss() {} };
+const G = { W: 0, H: 0, top: 0, ledge: 0, cx: 0, fade: 1, stage: 'play', place: 'roof', hint() {}, started() {}, ended() {}, toss() {} };
 const ease = t => 1 - Math.pow(1 - Items.clamp(t, 0, 1), 3);
 const buzz = ms => { if (navigator.vibrate) navigator.vibrate(ms); };
 
 const Modes = {};
 
-/* ==================== 담배: 누르면 타고, 떼면 연기 ==================== */
+/* ==================== 담배: 1인칭. 누르면 손이 입으로 와서 빨고, 떼면 내려가며 연기를 내뿜는다 ==================== */
 Modes.smoke = (() => {
-  const TILT = .13, BUTT = .39, { clamp } = Items, T = HINTS.smoke;
-  let full, baseX, baseY, skin, left, ash, heat, pull, puffs, flare, enter, holding = false, held, breath, power, wispAcc, breathAcc, outT, crumbs = [];
+  const BUTT = .39, { clamp } = Items, T = HINTS.smoke;
+  let U = 150, skin, left, ash, heat, pull, puffs, flare, enter, holding = false, sucking = false, held, breath, power, wispAcc, breathAcc, outT, crumbs = [];
+  let lit, lightT, drop, clock = 0;
+  /* 손과 담배는 따로 그린 뒤 장소의 빛을 입혀 한 번에 얹는다 */
+  const hc = document.createElement('canvas'), hx = hc.getContext('2d');
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const lookHint = () => Motion.on ? T.look.motion : touch ? T.look.touch : T.look.mouse;
+
   const me = {
-    phase: 'fresh', scale: .38,
+    phase: 'fresh', scale: .5,
     layout() {
-      baseY = G.ledge - 26; full = clamp(baseY - G.top - 14, 120, 540);
-      baseX = G.cx - Math.sin(TILT) * full * .5;
+      U = clamp(Math.min(G.W * .4, (G.ledge - G.top) * .55), 110, 250);
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      hc.width = Math.ceil(G.W * dpr); hc.height = Math.ceil(G.H * dpr); hx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      me.scale = clamp(clamp((G.ledge - G.top) * .42, 90, 190) * .8 / U, .3, 1);
     },
     start() {
       skin = SMOKES.find(s => s.id === Store.get().smoke); Smoke.tint(skin.tint);
-      me.phase = 'fresh'; left = 1; ash = heat = pull = puffs = flare = enter = held = breath = power = wispAcc = breathAcc = outT = 0; holding = false;
-      G.hint(skin.fresh || (Motion.on ? T.motion.fresh : T.fresh));
+      me.phase = 'fresh'; left = 1; ash = heat = pull = puffs = flare = enter = held = breath = power = wispAcc = breathAcc = outT = lightT = drop = 0;
+      holding = sucking = lit = false; crumbs = [];
+      G.hint(skin.fresh || (Motion.on ? T.motion.fresh : T.fresh), lookHint());
     },
     press() {
       if (me.phase === 'out') return;
       if (me.phase === 'end') return G.hint(skin.endPress || T.endPress);
-      if (me.phase === 'fresh') { me.phase = 'on'; flare = 1; vape() ? Sound.beep() : Sound.light(); G.started(); }
-      holding = true; held = breath = 0; G.hint(T.hold); Sound.inhaleStart(vape()); buzz(12);
+      holding = true; held = 0; G.hint(lit ? T.hold : T.bring); buzz(12);
     },
     release() {
       if (!holding) return;
-      holding = false; Sound.inhaleEnd();
+      holding = false;
+      if (sucking) { sucking = false; Sound.inhaleEnd(); }
+      if (!lit) return G.hint(skin.fresh || T.fresh);
       power = clamp(held / CONFIG.lungSeconds, .05, 1);
       breath = .35 + Math.min(held, CONFIG.lungSeconds) * .5; breathAcc = 0; Sound.exhale(breath);
-      if (ash > full * .05) dropAsh();
+      if (ash > U * .05) dropAsh();
       if (left <= 0) { me.phase = 'end'; G.ended(); return G.hint(T.out, skin.end || T.end); }
       if (held < .5) return G.hint(T.short);
       const last = T.lines.length - 1;
       G.hint(T.out, T.lines[left < .15 ? last : puffs % last]); puffs++;
     },
     leave() { if (ash > 2) dropAsh(); breath = 0; },
-    flick() { if (ash > full * .02) { dropAsh(); buzz(8); } },
+    flick() { if (ash > U * .02) { dropAsh(); buzz(8); } },
     /* 세게 흔들면 불이 꺼지고, 잠깐 보여준 뒤 버린다 */
     snuff() {
-      if (me.phase === 'fresh') return G.hint(T.motion.unlit, skin.fresh || T.motion.fresh);
+      if (!lit) return G.hint(T.motion.unlit, skin.fresh || T.motion.fresh);
       if (me.phase === 'out') return;
       me.release();
       if (me.phase === 'end') return G.toss();
       me.phase = 'out'; outT = .9; breath = flare = 0; if (ash > 2) dropAsh(); buzz(30);
-      if (vape()) Sound.beep(); else { Sound.snuff(); const t = tip(); for (let i = 0; i < 14; i++) Smoke.wisp(t.x, t.y, full, 1); }
+      if (vape()) Sound.beep(); else { Sound.snuff(); const t = tip(); for (let i = 0; i < 14; i++) Smoke.wisp(t.x, t.y, U, 1); }
       G.hint(vape() ? T.motion.vapeOff : T.motion.snuff);
     },
     update(dt) {
-      enter = Math.min(1, enter + dt / .8);
+      clock += dt; enter = Math.min(1, enter + dt / .8);
+      if (G.stage === 'toss') drop += dt;
       if (outT > 0 && (outT -= dt) <= 0) G.toss();
-      if (holding) {
+      pull += ((holding ? 1 : 0) - pull) * Math.min(1, dt * (holding ? 5.5 : 4));
+      /* 입에 닿아야 불이 붙고 빨린다 */
+      if (holding && pull > .86) {
+        if (!lit) { lit = true; lightT = vape() ? 0 : .75; flare = 1; me.phase = 'on'; vape() ? Sound.beep() : Sound.light(); G.started(); G.hint(T.hold); }
+        if (!sucking && held < CONFIG.lungSeconds) { sucking = true; Sound.inhaleStart(vape()); }
         const before = held; held += dt;
         if (held < CONFIG.lungSeconds) {
           const d = Math.min(left, dt / CONFIG.burnSeconds);
-          left -= d; if (!vape()) ash += d * full * (1 - BUTT) * .75;
+          left -= d; if (!vape()) ash += d * U * (1 - BUTT) * .75;
           if (left <= 1e-6) { left = 0; me.release(); }
-        } else if (before < CONFIG.lungSeconds) { G.hint(T.full); Sound.inhaleEnd(); }
+        } else if (before < CONFIG.lungSeconds) { G.hint(T.full); sucking = false; Sound.inhaleEnd(); }
       }
-      const drawing = holding && held < CONFIG.lungSeconds;
-      const target = drawing ? .85 + Math.random() * .15 : me.phase === 'on' && !vape() ? .22 : 0;
+      lightT = Math.max(0, lightT - dt);
+      const drawing = sucking && held < CONFIG.lungSeconds;
+      const target = drawing ? .85 + Math.random() * .15 : lit && me.phase === 'on' && !vape() ? .22 : 0;
       heat += (target - heat) * Math.min(1, dt * (drawing ? 5 : me.phase === 'out' ? 9 : 2));
-      pull += ((holding ? 1 : 0) - pull) * Math.min(1, dt * 6);
       flare = Math.max(0, flare - dt * 1.6);
+      /* 내 입(화면 아래 가운데)에서 앞으로 내뿜는다 */
       if (breath > 0) {
-        breath -= dt; breathAcc += dt * (45 + power * 45) * skin.breath;
-        const b = base();
-        for (; breathAcc > 1; breathAcc--) Smoke.breath(b.x, b.y + 14, full, power, skin.puff);
+        /* 처음에 훅 나오고 점점 가늘어진다 */
+        breath -= dt; breathAcc += dt * (22 + power * 30) * skin.breath * Math.min(1.6, .4 + breath * .6);
+        const u = Math.min(G.W, G.H) * .62;
+        for (; breathAcc > 1; breathAcc--) Smoke.exhale(G.cx, G.ledge - (G.ledge - G.top) * .04, u, power, skin.puff, 1 / skin.breath);
       }
-      if (!vape() && G.fade === 1 && (me.phase === 'on' || (me.phase === 'end' && heat > .03))) {
+      if (lit && !vape() && G.stage !== 'toss' && (me.phase === 'on' || (me.phase === 'end' && heat > .03))) {
         const t = tip();
-        for (wispAcc += dt * 26; wispAcc > 1; wispAcc--) Smoke.wisp(t.x, t.y, full, holding ? .5 : 1);
+        for (wispAcc += dt * 26; wispAcc > 1; wispAcc--) Smoke.wisp(t.x, t.y, U * t.s, sucking ? .4 : 1);
       }
-      for (const p of crumbs) { p.vy += 620 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.life -= dt; }
-      crumbs = crumbs.filter(p => p.life > 0 && p.y < G.ledge + 30);
+      for (const p of crumbs) { p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.life -= dt; }
+      crumbs = crumbs.filter(p => p.life > 0 && p.y < G.H + 40);
     },
     back() {},
+    /* 버리는 동안 날아가는 건 담배뿐이다(손은 front 에서 내려간다) */
     object(c) {
-      const b = base(); c.save(); c.translate(b.x, b.y); c.rotate(TILT);
-      Items.smoke(c, skin.id, { len: len(), full, ash, heat: Math.min(1, heat + flare * .5), lit: me.phase !== 'fresh', level: left }); c.restore();
+      if (G.stage !== 'toss') return;
+      const p = pose(); c.save(); place(c, p); cigarette(c, p); c.restore();
     },
-    /* 재는 난간 너머로 떨어져 아래 글자를 가리지 않는다 */
-    front(c) { c.save(); c.beginPath(); c.rect(0, 0, G.W, G.ledge); c.clip(); crumbs.forEach(p => Items.ashPiece(c, p)); c.restore(); },
-    center() { const b = base(), l = len() / 2; return { x: b.x + Math.sin(TILT) * l, y: b.y - Math.cos(TILT) * l }; }
+    front(c) {
+      crumbs.forEach(p => Items.ashPiece(c, p));
+      if (G.stage === 'done') return;
+      const p = pose(), tossing = G.stage === 'toss';
+      p.y += drop * drop * G.H * 1.6;   // 버린 손은 아래로 내려간다
+      hx.save(); hx.setTransform(1, 0, 0, 1, 0, 0); hx.clearRect(0, 0, hc.width, hc.height); hx.restore();
+      hx.save(); place(hx, p);
+      Hand.back(hx, U); if (!tossing) cigarette(hx, p); Hand.front(hx, U);
+      hx.restore();
+      /* 장소의 빛, 빨 때 불씨가 손가락을 비춘다 */
+      const [tint, a] = Places.tint(G.place);
+      hx.globalCompositeOperation = 'source-atop';
+      hx.globalAlpha = a; hx.fillStyle = tint; hx.fillRect(0, 0, G.W, G.H); hx.globalAlpha = 1;
+      const sh = hx.createLinearGradient(0, G.ledge - U * .3, 0, G.H); sh.addColorStop(0, '#0a0c1800'); sh.addColorStop(1, '#0a0c1890');   // 화면 아래쪽 손은 그늘진다
+      hx.fillStyle = sh; hx.fillRect(0, 0, G.W, G.H);
+      if (!tossing && lit && !vape() && heat > .05) {
+        const t = tip(), r = U * p.s * .7, g = hx.createRadialGradient(t.x, t.y, 0, t.x, t.y, r);
+        g.addColorStop(0, `rgba(255,120,50,${heat * .45})`); g.addColorStop(1, 'rgba(255,120,50,0)'); hx.fillStyle = g; hx.fillRect(t.x - r, t.y - r, r * 2, r * 2);
+      }
+      hx.globalCompositeOperation = 'source-over';
+      if (lightT > 0 && !tossing) flame(hx, tip(), U * p.s, lightT / .75);
+      c.drawImage(hc, 0, 0, G.W, G.H);
+    },
+    center() { const p = pose(); return at(p, 0, -len() / 2); }
   };
+
   const vape = () => skin.id === 'vape';
-  const len = () => vape() ? full * .9 : full * (BUTT + (1 - BUTT) * left);
-  const base = () => ({ x: baseX, y: baseY + (1 - ease(enter)) * full * 1.5 + pull * full * .035 });
-  function tip() { const b = base(), l = len() + ash; return { x: b.x + Math.sin(TILT) * l, y: b.y - Math.cos(TILT) * l }; }
+  const len = () => vape() ? U * .9 : U * (BUTT + (1 - BUTT) * left);
+  const smooth = k => k * k * (3 - 2 * k);
+  /* 쉴 때는 오른쪽 아래에서 들고 있고, 빨 때는 입(화면 아래 가운데)으로 가져온다. 가까워지니 커진다 */
+  function pose() {
+    const k = smooth(clamp(pull, 0, 1)), s0 = 1, s1 = 2;
+    const r = { x: G.cx + Math.min(G.W * .2, 170), y: G.ledge + U * .05, a: -.3 };
+    /* 입에 물면 담배는 앞으로 뻗어 짧아 보이고, 손이 화면 가운데 아래를 크게 가린다 */
+    const m = { x: G.cx + U * .05, y: G.ledge + U * .32, a: .05, fy: .5 };
+    const bob = Math.sin(clock * 1.4) * U * .012 * (1 - k);
+    return {
+      x: r.x + (m.x - r.x) * k, y: r.y + (m.y - r.y) * k + bob + (1 - ease(enter)) * U * 1.8,
+      a: r.a + (m.a - r.a) * k + Math.sin(clock * .9) * .015 * (1 - k), s: s0 + (s1 - s0) * k, fy: 1 + (m.fy - 1) * k
+    };
+  }
+  function place(c, p) { c.translate(p.x, p.y); c.rotate(p.a); c.scale(p.s, p.s); }
+  function at(p, lx, ly) {
+    const X = lx * p.s, Y = ly * p.s * p.fy, c = Math.cos(p.a), s = Math.sin(p.a);
+    return { x: p.x + X * c - Y * s, y: p.y + X * s + Y * c, s: p.s };
+  }
+  /* 손은 그대로 두고 담배만 앞뒤로 줄여(fy) 멀리 뻗은 것처럼 보인다 */
+  function cigarette(c, p) {
+    c.save(); c.scale(1, p.fy);
+    Items.smoke(c, skin.id, { len: len(), full: U, ash, heat: Math.min(1, heat + flare * .5), lit, level: left }); c.restore();
+  }
+  function tip() { return at(pose(), 0, -(len() + (vape() ? 0 : ash + U * .03))); }
+  /* 처음 붙일 때 라이터 불꽃 */
+  function flame(c, t, u, k) {
+    const h = u * .22 * Math.min(1, k * 3), x = t.x - u * .02, y = t.y + u * .02, f = Math.sin(clock * 40) * u * .006;
+    const g = c.createRadialGradient(x, y - h * .4, 0, x, y - h * .4, h * 1.6);
+    g.addColorStop(0, `rgba(255,200,110,${.45 * k})`); g.addColorStop(1, 'rgba(255,160,60,0)');
+    c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(x - h * 1.6, y - h * 2, h * 3.2, h * 3.2); c.globalCompositeOperation = 'source-over';
+    c.fillStyle = '#ffb347'; c.beginPath(); c.moveTo(x - h * .22, y); c.quadraticCurveTo(x - h * .3, y - h * .55, x + f, y - h); c.quadraticCurveTo(x + h * .3, y - h * .5, x + h * .22, y); c.fill();
+    c.fillStyle = '#fff2c4'; c.beginPath(); c.moveTo(x - h * .1, y); c.quadraticCurveTo(x - h * .13, y - h * .35, x + f * .5, y - h * .6); c.quadraticCurveTo(x + h * .13, y - h * .3, x + h * .1, y); c.fill();
+    c.fillStyle = '#5aa8ff'; c.beginPath(); c.ellipse(x, y - h * .05, h * .1, h * .06, 0, 0, 7); c.fill();
+  }
   function dropAsh() {
-    const t = tip(), w = full * .05;
+    const p = pose(), t = tip(), w = U * p.s * .05;
     for (let i = 0; i < 9; i++) {
       const k = i ? .12 + Math.random() * .25 : .8;
-      crumbs.push({ x: t.x + (Math.random() - .5) * w, y: t.y + Math.random() * ash, vx: 25 + Math.random() * 60, vy: -20 - Math.random() * 40,
-        rot: Math.random() * 6, vr: 2 + Math.random() * 4, w: w * k, h: Math.max(2, ash * .5 * k), life: 1.8 });
+      crumbs.push({ x: t.x + (Math.random() - .5) * w, y: t.y + Math.random() * ash * p.s, vx: -10 + Math.random() * 50, vy: -10 - Math.random() * 30,
+        rot: Math.random() * 6, vr: 2 + Math.random() * 4, w: w * k, h: Math.max(2, ash * p.s * .5 * k), life: 1.8 });
     }
     ash = 0;
   }
