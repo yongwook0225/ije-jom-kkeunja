@@ -16,6 +16,8 @@ const Scene = (() => {
   return {
     /* 고개를 끝까지 돌렸을 때 가장 가까운 겹이 밀리는 거리(px) */
     get span() { return span; }, get vspan() { return vspan; },
+    /* 난간·탁자(물건이 놓이는 곳)가 있는 겹의 깊이. 물건도 이만큼 같이 밀어야 떠 보이지 않는다 */
+    get ledge() { return built.reduce((m, b) => Math.max(m, b.l.depth), 0); },
     resize(w, h, ledge, ratio) { W = w; H = h; L = ledge; dpr = ratio; span = Math.min(W * .55, 480); vspan = Math.min(H * .07, 56); if (id) build(); },
     use(place) { id = place; build(); },
     draw(c, t, cam) {

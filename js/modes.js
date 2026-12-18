@@ -22,7 +22,7 @@ Modes.smoke = (() => {
   const me = {
     phase: 'fresh', scale: .5,
     layout() {
-      U = clamp(Math.min(G.W * .4, (G.ledge - G.top) * .55), 110, 250);
+      U = clamp(Math.min(G.W * .28, (G.ledge - G.top) * .4), 88, 190);   // 손은 담배의 두 배쯤이라 담배를 작게
       const dpr = Math.min(devicePixelRatio || 1, 2);
       hc.width = Math.ceil(G.W * dpr); hc.height = Math.ceil(G.H * dpr); hx.setTransform(dpr, 0, 0, dpr, 0, 0);
       me.scale = clamp(clamp((G.ledge - G.top) * .42, 90, 190) * .8 / U, .3, 1);
@@ -135,10 +135,10 @@ Modes.smoke = (() => {
   const smooth = k => k * k * (3 - 2 * k);
   /* 쉴 때는 오른쪽 아래에서 들고 있고, 빨 때는 입(화면 아래 가운데)으로 가져온다. 가까워지니 커진다 */
   function pose() {
-    const k = smooth(clamp(pull, 0, 1)), s0 = 1, s1 = 2;
-    const r = { x: G.cx + Math.min(G.W * .2, 170), y: G.ledge + U * .05, a: -.3 };
+    const k = smooth(clamp(pull, 0, 1)), s0 = 1, s1 = 1.55;
+    const r = { x: G.cx + Math.min(G.W * .06, U * .5), y: G.ledge + U * .1, a: -.3 };
     /* 입에 물면 담배는 앞으로 뻗어 짧아 보이고, 손이 화면 가운데 아래를 크게 가린다 */
-    const m = { x: G.cx + U * .05, y: G.ledge + U * .32, a: .05, fy: .5 };
+    const m = { x: G.cx - U * .05, y: G.ledge + U * .42, a: .12, fy: .5 };
     const bob = Math.sin(clock * 1.4) * U * .012 * (1 - k);
     return {
       x: r.x + (m.x - r.x) * k, y: r.y + (m.y - r.y) * k + bob + (1 - ease(enter)) * U * 1.8,
@@ -178,9 +178,11 @@ Modes.smoke = (() => {
   return me;
 })();
 
-/* ==================== 술: 누르면 병이 기울어 쪼르르, 잔이 차고 떼면 원샷 ==================== */
+/* ==================== 술: 누르면 병이 기울어 쪼르르, 잔이 차고 떼면 내 손이 잔을 들어 원샷 ==================== */
 Modes.drink = (() => {
-  const { clamp } = Items, T = HINTS.drink;
+  const { clamp } = Items, T = HINTS.drink, SIP = 2.7;   // 손이 와서 마시고 내려놓기까지(초)
+  const smooth = k => (k = clamp(k, 0, 1)) * k * (3 - 2 * k);
+  const hc = document.createElement('canvas'), hx = hc.getContext('2d');
   let s, gx, bx, skin, poured, fill, count, tilt, spin, drinkT, down = false, pouring = false, enter, held, drops = [], angles;
   let tilting = false, armed = false, hand = 0, flow = 1;   // 손으로 기울이는 중인지, 한 번 세웠는지, 병이 따라온 정도, 따르는 빠르기
   const me = {
@@ -188,6 +190,8 @@ Modes.drink = (() => {
     layout() {
       const span = Math.min(G.W - 32, 540);
       s = Math.min((G.ledge - G.top) * .8, span * .7, 390); gx = G.cx - span * .3; bx = G.cx + span * .2;
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      hc.width = Math.ceil(G.W * dpr); hc.height = Math.ceil(G.H * dpr); hx.setTransform(dpr, 0, 0, dpr, 0, 0);
     },
     start() {
       skin = DRINKS.find(d => d.id === Store.get().drink); angles = {};
@@ -204,7 +208,7 @@ Modes.drink = (() => {
       if (!down) return;
       down = false; stop();
       if (drinkT) return;
-      if (fill > .995) { drinkT = 1e-4; Sound.gulp(); G.hint(T.out); } else G.hint(T.short);
+      if (fill > .995) { drinkT = 1e-4; G.hint(T.out); } else G.hint(T.short);
     },
     leave() { down = tilting = armed = false; drinkT = 0; stop(); },
     /* 휴대폰을 기울인 만큼 병이 기운다. 세우면 손을 뗀 것과 같다. 새 병은 한 번 세운 뒤부터 따른다 */
@@ -231,8 +235,9 @@ Modes.drink = (() => {
       for (const p of drops) { p.t += dt; p.vy += 620 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
       drops = drops.filter(p => p.t < .35);
       if (drinkT) {
-        drinkT += dt / 1.1;
-        if (drinkT > .3) fill = clamp(1 - (drinkT - .3) / .35, 0, 1);
+        const was = drinkT; drinkT += dt / SIP;
+        if (was < .45 && drinkT >= .45) { Sound.gulp(); buzz(15); }
+        if (drinkT > .45) fill = clamp(1 - (drinkT - .45) / .27, 0, 1);
         if (drinkT >= 1) {
           drinkT = fill = 0; count++;
           if (count >= skin.glasses) { poured = 1; me.phase = 'end'; down = false; G.ended(); G.hint(T.end); Sound.clink(); }
@@ -247,11 +252,11 @@ Modes.drink = (() => {
       const inY = (1 - ease(enter)) * s * .4;
       c.save(); c.globalAlpha = G.fade * ease(enter);
       if (pouring) stream(c);
-      /* 마실 때는 잔이 들려 기울었다가 돌아온다 */
-      const k = Math.sin(Math.PI * clamp(drinkT, 0, 1)), rot = -k * 1.25, gh = Items.glassHeight(skin.id, s);
-      Items.oval(c, gx + 4, G.ledge + 5, gh * .3, 4, '#00000040');
-      c.translate(gx + k * s * .12, G.ledge + 4 - gh / 2 - k * s * .42 + inY); c.rotate(rot); c.scale(1 + k * .25, 1 + k * .25); c.translate(0, gh / 2);
-      Items.glass(c, skin.id, s, fill, rot); c.restore();
+      /* 마시는 동안 잔은 손에 들려 앞(front)에 그린다 */
+      const gh = Items.glassHeight(skin.id, s), up = drinkT ? grip().up : 0;
+      Items.oval(c, gx + 4, G.ledge + 5, gh * .3 * (1 - up), 4, '#00000040');
+      if (!drinkT) { c.translate(gx, G.ledge + 4 + inY); Items.glass(c, skin.id, s, fill, 0); }
+      c.restore();
       c.fillStyle = '#ffffffb0'; drops.forEach(p => { c.globalAlpha = (1 - p.t / .35) * G.fade; c.beginPath(); c.arc(p.x, p.y, 1.8, 0, 7); c.fill(); }); c.globalAlpha = 1;
     },
     object(c) {
@@ -260,10 +265,36 @@ Modes.drink = (() => {
       c.globalAlpha = ease(enter); c.translate(p.x, p.y); c.rotate(p.rot);
       Items.bottle(c, skin.id, s, 1 - poured, p.rot, me.phase !== 'fresh', clamp(spin * .035, -.3, .3)); c.restore();
     },
-    front() {},
+    /* 손이 와서 잔을 쥐고, 입으로 가져와 기울여 비우고, 내려놓고 간다 */
+    front(c) {
+      if (!drinkT) return;
+      const p = grip(), g = Items.GLASSES[skin.id], sz = s * g.size, HU = s * .4;
+      const w = g.v.hw(-.5) * sz, gy = -((g.stem + (g.base || 0)) * sz + sz * (g.stem ? .55 : .5));
+      const at = (x, y) => { hx.translate(x, y); hx.rotate(p.rot); hx.scale(p.sc, p.sc); };
+      hx.save(); hx.setTransform(1, 0, 0, 1, 0, 0); hx.clearRect(0, 0, hc.width, hc.height); hx.restore();
+      hx.save(); at(p.x + p.hx, p.y + p.hy); Hand.cupBack(hx, HU, w, gy); hx.restore();
+      hx.save(); at(p.x, p.y); Items.glass(hx, skin.id, s, fill, p.rot); hx.restore();
+      hx.save(); at(p.x + p.hx, p.y + p.hy); Hand.cupFront(hx, HU, w, gy, .95 + p.up * .35 - p.rot); hx.restore();
+      const [tint, a] = Places.tint(G.place);
+      hx.globalCompositeOperation = 'source-atop'; hx.globalAlpha = a; hx.fillStyle = tint; hx.fillRect(0, 0, G.W, G.H);
+      hx.globalAlpha = 1; hx.globalCompositeOperation = 'source-over';
+      c.drawImage(hc, 0, 0, G.W, G.H);
+    },
+    /* 잔을 들어 마시는 동안 고개를 젖힌다(-1 이 위) */
+    pitch() { return drinkT ? -.9 * grip().up : 0; },
     center() { const p = pose(); return { x: p.x - Math.sin(p.rot) * s / 2, y: p.y + Math.cos(p.rot) * s / 2 }; }
   };
   function stop() { if (pouring) { pouring = false; Sound.pourEnd(); } }
+  /* 손에 든 잔의 자리: 탁자 -> 화면 아래 가운데(입 앞)로 크게 다가와 기울어진다 */
+  function grip() {
+    const t = drinkT, gh = Items.glassHeight(skin.id, s), big = clamp(G.H * .2 / gh, 1.2, 1.8);
+    const up = smooth((t - .2) / .25) * (1 - smooth((t - .76) / .16));
+    const tip = ease((t - .45) / .27) * (1 - smooth((t - .76) / .1));
+    const sc = 1 + up * (big - 1), rot = up * .25 + tip * .9;   // 오른쪽으로 기울여 손이 아래에서 받친다
+    const mx = G.cx - gh * big * .35, my = G.ledge + (G.H - G.ledge) * .55;
+    const away = 1 - ease(t / .2) + smooth((t - .9) / .1);   // 손이 들어오고 나가는 정도
+    return { x: gx + (mx - gx) * up, y: G.ledge + 4 + (my - G.ledge - 4) * up, rot, sc, up, hx: away * G.W * .55, hy: away * G.H * .5 };
+  }
   /* 남은 술이 병 입구에 닿는 최소 각도. 빌수록 더 기울어진다 */
   function pourAngle() {
     const key = Math.round((1 - poured) * 60), v = Items.BOTTLES[skin.id].v;

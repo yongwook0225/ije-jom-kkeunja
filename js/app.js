@@ -42,6 +42,7 @@ if (document.fonts) {
       tx = aim.x + (calm ? 0 : Math.sin(clock * .23) * .035 + Math.sin(clock * .61) * .012);
       ty = aim.y + (calm ? 0 : Math.sin(clock * .31) * .05);
     } else { aim.x = aim.y = 0; }
+    if (mode.pitch && stage === 'play') ty += mode.pitch();   // 술을 마실 때는 고개가 젖혀진다
     const nx = cam.x + (tx - cam.x) * Math.min(1, dt * 5), ny = cam.y + (ty - cam.y) * Math.min(1, dt * 5);
     Smoke.shift(-(nx - cam.x) * Scene.span * .7, -(ny - cam.y) * Scene.vspan * .7);   // 떠 있는 연기도 같이 밀린다
     cam.x = nx; cam.y = ny;
@@ -115,6 +116,8 @@ if (document.fonts) {
       ctx.save(); ctx.beginPath(); ctx.rect(0, 0, G.W, binY + 12); ctx.clip();
       ctx.translate(G.cx + Math.sin(shake * 22) * shake * 5, binY + (1 - ease(binUp)) * size * 1.5); paint(); ctx.restore();
     };
+    /* 시선을 돌리면 난간 위 물건도 난간과 같이 밀린다 */
+    const ld = Scene.ledge; ctx.save(); ctx.translate(-Scene.span * ld * cam.x, -Scene.vspan * ld * cam.y);
     if (binUp > 0) atBin(() => Items.binBack(ctx, size));
     if (stage !== 'done') mode.back(ctx);
 
@@ -135,6 +138,7 @@ if (document.fonts) {
       atBin(() => Items.binFront(ctx, size, lid, TABS[tab()].bin));
     }
     if (inFront) inFront();
+    ctx.restore();
     if (stage !== 'done') mode.front(ctx);
     Smoke.draw(ctx, G.W, G.H);
     if (stage === 'done') {   // 완성된 문장이 잘 읽히도록 위쪽을 어둡게
